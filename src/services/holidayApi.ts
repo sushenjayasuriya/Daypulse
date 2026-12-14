@@ -79,10 +79,11 @@ export async function fetchAvailableCountries(): Promise<CountryMeta[]> {
       region: extra?.region ?? 'Europe',
       timezones: extra?.timezones ?? ['UTC'],
       weekStart: extra?.weekStart ?? 1,
+      coords: extra?.coords ?? [20, 0],
     });
   };
 
-  const cacheKey = 'daypulse-available-countries-v2';
+  const cacheKey = 'daypulse-available-countries-v3';
   try {
     const rawCache = localStorage.getItem(cacheKey);
     if (rawCache) {

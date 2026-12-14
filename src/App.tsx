@@ -1,6 +1,6 @@
 import { Info } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarControls } from './components/CalendarControls';
+import { CalendarControls, type CalendarViewMode } from './components/CalendarControls';
 import { CalendarGrid } from './components/CalendarGrid';
 import { CountryPicker } from './components/CountryPicker';
 import { DayDetailPanel } from './components/DayDetailPanel';
@@ -10,6 +10,8 @@ import { SpotlightCard } from './components/fx/SpotlightCard';
 import { Header } from './components/Header';
 import { LiveClockBar } from './components/LiveClockBar';
 import { PersonalEventModal } from './components/PersonalEventModal';
+import { WorldPulseBar } from './components/WorldPulseBar';
+import { YearMatrixView } from './components/YearMatrixView';
 import {
   COUNTRIES,
   detectInitialCountryCode,
@@ -21,7 +23,7 @@ import { usePersonalEvents } from './hooks/usePersonalEvents';
 import { useTheme } from './hooks/useTheme';
 import { fetchAvailableCountries } from './services/holidayApi';
 import type { CalendarEvent, CountryMeta } from './types/calendar';
-import { parseIsoDate } from './utils/dateUtils';
+import { pad2, parseIsoDate } from './utils/dateUtils';
 
 const COUNTRY_STORAGE_KEY = 'daypulse-country-v1';
 const TZ_STORAGE_KEY = 'daypulse-timezone-v1';
@@ -79,13 +81,13 @@ export function App() {
     fetchAvailableCountries().then(setCountries);
   }, []);
 
-  // Only updates when the local calendar date or time-of-day period changes (NOT every second)
   const dateContext = useCountryDateContext(selectedTimezone);
 
   const [displayYear, setDisplayYear] = useState<number>(dateContext.year);
   const [displayMonth, setDisplayMonth] = useState<number>(dateContext.month);
   const [monthDirection, setMonthDirection] = useState<number>(1);
   const [selectedDate, setSelectedDate] = useState<string>(dateContext.isoDate);
+  const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
 
   const [isCountryPickerOpen, setIsCountryPickerOpen] = useState(false);
   const [isPersonalModalOpen, setIsPersonalModalOpen] = useState(false);
@@ -106,6 +108,15 @@ export function App() {
     currentYear: dateContext.year,
     personalEvents,
   });
+
+  const monthEventSummary = useMemo(() => {
+    const prefix = `${displayYear}-${pad2(displayMonth)}-`;
+    const inMonth = events.filter((e) => e.date.startsWith(prefix));
+    return {
+      publicCount: inMonth.filter((e) => e.category === 'public').length,
+      totalCount: inMonth.length,
+    };
+  }, [events, displayYear, displayMonth]);
 
   const handleSelectCountry = useCallback((country: CountryMeta) => {
     setSelectedCode(country.code);
@@ -155,6 +166,7 @@ export function App() {
     setDisplayYear(dateContext.year);
     setDisplayMonth(dateContext.month);
     setSelectedDate(targetIso);
+    setViewMode('month');
   }, [dateContext.isoDate, dateContext.year, dateContext.month, displayYear, displayMonth]);
 
   const handleJumpToEvent = useCallback(
@@ -168,6 +180,7 @@ export function App() {
       setDisplayYear(year);
       setDisplayMonth(month);
       setSelectedDate(event.date);
+      setViewMode('month');
     },
     [displayYear, displayMonth]
   );
@@ -189,6 +202,17 @@ export function App() {
     [displayYear, displayMonth]
   );
 
+  const handleSelectFromMatrix = useCallback(
+    (year: number, month: number, isoDate: string) => {
+      setMonthDirection(month >= displayMonth ? 1 : -1);
+      setDisplayYear(year);
+      setDisplayMonth(month);
+      setSelectedDate(isoDate);
+      setViewMode('month');
+    },
+    [displayMonth]
+  );
+
   const handleAddReminderForDate = useCallback((date: string) => {
     setSelectedDate(date);
     setIsPersonalModalOpen(true);
@@ -208,10 +232,10 @@ export function App() {
 
       if (isInput || isCountryPickerOpen || isPersonalModalOpen) return;
 
-      if (e.key === 'ArrowLeft') {
+      if (e.key === 'ArrowLeft' && viewMode === 'month') {
         e.preventDefault();
         handlePrevMonth();
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && viewMode === 'month') {
         e.preventDefault();
         handleNextMonth();
       } else if (e.key.toLowerCase() === 't') {
@@ -225,6 +249,7 @@ export function App() {
   }, [
     isCountryPickerOpen,
     isPersonalModalOpen,
+    viewMode,
     handlePrevMonth,
     handleNextMonth,
     handleJumpToday,
@@ -248,13 +273,21 @@ export function App() {
         onToggleTheme={toggleTheme}
       />
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
-        {/* Hero Live Clock & Next Event */}
+      <main className="mx-auto max-w-7xl space-y-5 px-4 pt-6 sm:px-6 lg:px-8">
+        {/* Hero 3D Globe, Live Clock & Countdown HUD */}
         <LiveClockBar
           country={selectedCountry}
           timezone={selectedTimezone}
+          theme={theme}
           nextEvent={nextUpcomingEvent}
           onJumpToEvent={handleJumpToEvent}
+        />
+
+        {/* World Pulse Quick-Dock */}
+        <WorldPulseBar
+          countries={countries}
+          selectedCountry={selectedCountry}
+          onSelectCountry={handleSelectCountry}
         />
 
         {/* Non-blocking status / offline pill */}
@@ -273,6 +306,9 @@ export function App() {
               <CalendarControls
                 year={displayYear}
                 month={displayMonth}
+                viewMode={viewMode}
+                monthEventSummary={monthEventSummary}
+                onChangeViewMode={setViewMode}
                 onPrevMonth={handlePrevMonth}
                 onNextMonth={handleNextMonth}
                 onSelectYear={(y) => {
@@ -283,17 +319,27 @@ export function App() {
                 onOpenAddEvent={() => setIsPersonalModalOpen(true)}
               />
 
-              <CalendarGrid
-                year={displayYear}
-                month={displayMonth}
-                direction={monthDirection}
-                weekStart={selectedCountry.weekStart}
-                todayIso={dateContext.isoDate}
-                selectedDate={selectedDate}
-                eventsByDate={eventsByDate}
-                isLoading={isLoading}
-                onSelectDate={handleSelectDate}
-              />
+              {viewMode === 'month' ? (
+                <CalendarGrid
+                  year={displayYear}
+                  month={displayMonth}
+                  direction={monthDirection}
+                  weekStart={selectedCountry.weekStart}
+                  todayIso={dateContext.isoDate}
+                  selectedDate={selectedDate}
+                  eventsByDate={eventsByDate}
+                  isLoading={isLoading}
+                  onSelectDate={handleSelectDate}
+                />
+              ) : (
+                <YearMatrixView
+                  year={displayYear}
+                  weekStart={selectedCountry.weekStart}
+                  todayIso={dateContext.isoDate}
+                  eventsByDate={eventsByDate}
+                  onSelectMonthDay={handleSelectFromMatrix}
+                />
+              )}
             </SpotlightCard>
           </div>
 

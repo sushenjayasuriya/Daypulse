@@ -22,6 +22,7 @@ export interface CountryMeta {
   region: WorldRegion;
   timezones: string[];
   weekStart: 0 | 1; // 0 = Sunday, 1 = Monday
+  coords: [number, number]; // [latitude, longitude]
 }
 
 export interface CalendarEvent {

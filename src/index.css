@@ -177,7 +177,60 @@
   .aurora-blob-1,
   .aurora-blob-2,
   .aurora-blob-3,
-  .animate-pulse-ring {
+  .animate-pulse-ring,
+  .orbit-spin,
+  .orbit-spin-reverse {
     animation: none !important;
   }
+}
+
+/* Futuristic orbital & cosmic HUD utilities */
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.orbit-spin {
+  animation: orbit-spin 16s linear infinite;
+  will-change: transform;
+}
+
+.orbit-spin-reverse {
+  animation: orbit-spin-reverse 24s linear infinite;
+  will-change: transform;
+}
+
+.cosmic-stars {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 38% 72%, rgba(56, 189, 248, 0.32) 50%, transparent 100%),
+    radial-gradient(1px 1px at 64% 28%, rgba(255, 255, 255, 0.28) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 62%, rgba(167, 139, 250, 0.3) 50%, transparent 100%),
+    radial-gradient(1px 1px at 24% 86%, rgba(34, 211, 238, 0.25) 50%, transparent 100%),
+    radial-gradient(1px 1px at 78% 14%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+  background-size: 420px 420px;
+}
+
+.holographic-sheen {
+  background: conic-gradient(
+    from 130deg at 50% 50%,
+    rgba(34, 211, 238, 0.14),
+    rgba(99, 102, 241, 0.12),
+    rgba(217, 70, 239, 0.14),
+    rgba(16, 185, 129, 0.12),
+    rgba(34, 211, 238, 0.14)
+  );
 }

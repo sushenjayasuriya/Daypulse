@@ -10,11 +10,19 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useLiveClock } from '../hooks/useLiveClock';
+import type { ThemeMode } from '../hooks/useTheme';
 import type { CalendarEvent, CountryMeta, TimeOfDay } from '../types/calendar';
-import { diffCalendarDays, formatIsoDateShort } from '../utils/dateUtils';
+import {
+  diffCalendarDays,
+  formatIsoDateShort,
+  getCountdownToIsoDate,
+  getDayProgressPercent,
+  pad2,
+} from '../utils/dateUtils';
 import { CATEGORY_META } from '../utils/eventUtils';
 import { CountryFlag } from './CountryFlag';
 import { CelebrateButton } from './fx/CelebrateButton';
+import { OrbitalGlobe3D } from './fx/OrbitalGlobe3D';
 import { RollingClock } from './fx/RollingClock';
 import { ScrambleText } from './fx/ScrambleText';
 import { SplitRevealText } from './fx/SplitRevealText';
@@ -23,6 +31,7 @@ import { SpotlightCard } from './fx/SpotlightCard';
 interface LiveClockBarProps {
   country: CountryMeta;
   timezone: string;
+  theme: ThemeMode;
   nextEvent: CalendarEvent | null;
   onJumpToEvent: (event: CalendarEvent) => void;
 }
@@ -56,6 +65,7 @@ const TIME_OF_DAY_META: Record<
 export function LiveClockBar({
   country,
   timezone,
+  theme,
   nextEvent,
   onJumpToEvent,
 }: LiveClockBarProps) {
@@ -64,8 +74,11 @@ export function LiveClockBar({
   const todMeta = TIME_OF_DAY_META[now.timeOfDay];
   const TodIcon = todMeta.Icon;
 
+  const dayProgress = getDayProgressPercent(now.hours24, now.minutes, now.seconds);
   const daysUntilNext = nextEvent ? diffCalendarDays(now.isoDate, nextEvent.date) : null;
-  const countdownText =
+  const countdown = nextEvent ? getCountdownToIsoDate(timezone, nextEvent.date) : null;
+
+  const countdownHeader =
     daysUntilNext === null
       ? ''
       : daysUntilNext === 0
@@ -75,10 +88,10 @@ export function LiveClockBar({
       : `IN ${daysUntilNext} DAYS`;
 
   return (
-    <SpotlightCard className="p-5 sm:p-7">
+    <SpotlightCard enableTilt holographic className="p-5 sm:p-7">
       <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-        {/* Left: Country Hero & Live Rolling Clock */}
-        <div className="space-y-4 lg:col-span-7">
+        {/* Left: Country Hero, Live Rolling Clock & Solar Day Progress */}
+        <div className="space-y-4 lg:col-span-5">
           <div className="flex flex-wrap items-center gap-3">
             <motion.div
               key={country.code}
@@ -124,17 +137,48 @@ export function LiveClockBar({
               {timezone} ({now.utcOffsetLabel})
             </span>
           </div>
+
+          {/* Solar Day Progress Telemetry */}
+          <div className="pt-1">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold">
+              <span className="tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                Solar Cycle Progress · {dayProgress.percent.toFixed(1)}%
+              </span>
+              <span className="font-mono text-cyan-700 dark:text-cyan-300">
+                {dayProgress.remainingLabel}
+              </span>
+            </div>
+            <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
+              <div
+                className="relative h-full rounded-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 transition-[width] duration-700 ease-out"
+                style={{ width: `${dayProgress.percent}%` }}
+              >
+                <span className="absolute top-1/2 right-0 h-2.5 w-2.5 -translate-y-1/2 translate-x-1/2 rounded-full bg-white shadow-[0_0_10px_#22d3ee]" />
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Right: Next Special Event Countdown */}
-        <div className="lg:col-span-5">
+        {/* Center: Interactive 3D WebGL Earth Globe */}
+        <div className="flex justify-center lg:col-span-3">
+          <OrbitalGlobe3D
+            coords={country.coords}
+            countryName={country.name}
+            countryCode={country.code}
+            theme={theme}
+            timeOfDay={now.timeOfDay}
+          />
+        </div>
+
+        {/* Right: Holographic Next Special Event Mission Card */}
+        <div className="lg:col-span-4">
           {nextEvent ? (
             <motion.div
               key={nextEvent.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="relative overflow-hidden rounded-2xl border border-cyan-500/25 bg-gradient-to-br from-cyan-500/10 via-indigo-500/10 to-fuchsia-500/10 p-4 sm:p-5"
+              className="relative overflow-hidden rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/12 via-indigo-500/10 to-fuchsia-500/12 p-4 sm:p-5"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-cyan-700 uppercase dark:text-cyan-300">
@@ -142,7 +186,7 @@ export function LiveClockBar({
                   Next Special Event
                 </span>
                 <span className="animate-text-shimmer bg-gradient-to-r from-emerald-600 via-cyan-600 to-fuchsia-600 text-xs font-extrabold tracking-wider uppercase dark:from-emerald-300 dark:via-cyan-300 dark:to-fuchsia-300">
-                  {countdownText}
+                  {countdownHeader}
                 </span>
               </div>
 
@@ -165,6 +209,30 @@ export function LiveClockBar({
                   <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 group-hover/btn:text-cyan-500" />
                 </div>
               </button>
+
+              {/* Live DD:HH:MM:SS Countdown Tiles */}
+              {countdown && !countdown.isToday && !countdown.isPast && (
+                <div className="mt-3 grid grid-cols-4 gap-1.5">
+                  {[
+                    { label: 'DAYS', value: pad2(countdown.days) },
+                    { label: 'HRS', value: pad2(countdown.hours) },
+                    { label: 'MIN', value: pad2(countdown.minutes) },
+                    { label: 'SEC', value: pad2(countdown.seconds) },
+                  ].map((unit) => (
+                    <div
+                      key={unit.label}
+                      className="flex flex-col items-center rounded-xl border border-slate-900/10 bg-white/75 py-1.5 dark:border-white/10 dark:bg-slate-950/55"
+                    >
+                      <span className="font-mono-clock text-sm font-bold text-slate-900 sm:text-base dark:text-cyan-200">
+                        {unit.value}
+                      </span>
+                      <span className="text-[9px] font-bold tracking-wider text-slate-400">
+                        {unit.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">

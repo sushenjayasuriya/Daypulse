@@ -26,14 +26,26 @@ export const Header = memo(function Header({
   return (
     <header className="sticky top-0 z-30 border-b border-slate-900/10 bg-white/85 backdrop-blur-md dark:border-white/10 dark:bg-slate-950/80">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 via-indigo-500 to-fuchsia-500 p-[1px] shadow-lg shadow-cyan-500/20">
-            <div className="flex h-full w-full items-center justify-center rounded-[15px] bg-slate-950/90">
-              <Globe2 className="h-5 w-5 text-cyan-300" />
+        {/* Futuristic Orbital Brand */}
+        <div className="flex items-center gap-3.5">
+          <div className="relative flex h-11 w-11 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="orbit-spin absolute inset-0 rounded-full border border-dashed border-cyan-400/55"
+            >
+              <span className="absolute -top-0.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
+            </span>
+            <span
+              aria-hidden="true"
+              className="orbit-spin-reverse absolute inset-1 rounded-full border border-fuchsia-400/35"
+            />
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-indigo-500 to-fuchsia-500 p-[1px] shadow-md shadow-cyan-500/25">
+              <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-slate-950/90">
+                <Globe2 className="h-4 w-4 text-cyan-300" />
+              </div>
             </div>
-            <span className="animate-pulse-ring absolute inset-0 rounded-2xl border border-cyan-400/60" />
           </div>
+
           <div>
             <div className="flex items-center gap-2">
               <span className="font-display animate-text-shimmer bg-gradient-to-r from-cyan-600 via-indigo-600 to-fuchsia-600 text-xl font-bold tracking-tight dark:from-cyan-300 dark:via-sky-300 dark:to-fuchsia-400">
@@ -44,11 +56,11 @@ export const Header = memo(function Header({
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 </span>
-                Live
+                Orbital Live
               </span>
             </div>
             <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
-              Global Time, Holidays &amp; Special Events
+              3D World Chrono-Atlas &amp; Special Events
             </p>
           </div>
         </div>

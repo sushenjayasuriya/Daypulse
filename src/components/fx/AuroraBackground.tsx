@@ -39,6 +39,9 @@ export function AuroraBackground({ timeOfDay }: AuroraBackgroundProps) {
       {/* Subtle dot grid */}
       <div className="bg-dot-grid absolute inset-0 opacity-70 dark:opacity-60" />
 
+      {/* Cosmic star-field layer in dark mode */}
+      <div className="cosmic-stars absolute inset-0 opacity-0 dark:opacity-80" />
+
       {/* GPU-only radial gradient aurora orbs (no expensive filter blur) */}
       <div
         className="aurora-blob-1 absolute -top-52 -left-44 h-[720px] w-[720px] rounded-full transition-opacity duration-700"

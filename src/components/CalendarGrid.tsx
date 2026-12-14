@@ -96,13 +96,16 @@ export const CalendarGrid = memo(function CalendarGrid({
                       : 'border-transparent bg-slate-900/[0.025] opacity-45 hover:opacity-75 dark:bg-white/[0.015]'
                   }`}
                 >
-                  {/* Shared-element animated halo on selected date */}
+                  {/* Shared-element animated halo + HUD corner reticles on selected date */}
                   {isSelected && (
                     <motion.span
                       layoutId="selected-day-halo"
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-cyan-500 bg-cyan-500/10 shadow-[0_0_16px_rgba(34,211,238,0.2)] dark:border-cyan-400"
-                    />
+                      className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-cyan-500 bg-cyan-500/10 shadow-[0_0_18px_rgba(34,211,238,0.24)] dark:border-cyan-400"
+                    >
+                      <span className="absolute -top-0.5 -left-0.5 h-2 w-2 rounded-tl-sm border-t-2 border-l-2 border-fuchsia-400" />
+                      <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-br-sm border-r-2 border-b-2 border-fuchsia-400" />
+                    </motion.span>
                   )}
 
                   {/* Day number + Today pulse */}

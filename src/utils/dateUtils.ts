@@ -214,3 +214,60 @@ export function formatRelativeDays(diffDays: number): string {
   if (diffDays > 1) return `In ${diffDays} days`;
   return `${Math.abs(diffDays)} days ago`;
 }
+
+export interface EventCountdown {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  isToday: boolean;
+  isPast: boolean;
+}
+
+export function getCountdownToIsoDate(
+  timeZone: string,
+  targetIsoDate: string,
+  now: Date = new Date()
+): EventCountdown {
+  const countryNow = getCountryNow(timeZone, now);
+  const diffDays = diffCalendarDays(countryNow.isoDate, targetIsoDate);
+
+  if (diffDays < 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isToday: false, isPast: true };
+  }
+  if (diffDays === 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isToday: true, isPast: false };
+  }
+
+  const secondsElapsedToday =
+    countryNow.hours24 * 3600 + countryNow.minutes * 60 + countryNow.seconds;
+  const totalSecondsRemaining = Math.max(
+    0,
+    diffDays * 86400 - secondsElapsedToday
+  );
+
+  const days = Math.floor(totalSecondsRemaining / 86400);
+  const remAfterDays = totalSecondsRemaining % 86400;
+  const hours = Math.floor(remAfterDays / 3600);
+  const remAfterHours = remAfterDays % 3600;
+  const minutes = Math.floor(remAfterHours / 60);
+  const seconds = remAfterHours % 60;
+
+  return { days, hours, minutes, seconds, isToday: false, isPast: false };
+}
+
+export function getDayProgressPercent(
+  hours24: number,
+  minutes: number,
+  seconds: number
+): { percent: number; remainingLabel: string } {
+  const totalSeconds = hours24 * 3600 + minutes * 60 + seconds;
+  const percent = Math.min(100, Math.max(0, (totalSeconds / 86400) * 100));
+  const remainingSec = Math.max(0, 86400 - totalSeconds);
+  const remHours = Math.floor(remainingSec / 3600);
+  const remMinutes = Math.floor((remainingSec % 3600) / 60);
+  return {
+    percent,
+    remainingLabel: `${remHours}h ${remMinutes}m left today`,
+  };
+}
