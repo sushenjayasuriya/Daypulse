@@ -1,0 +1,16 @@
+{
+  "name": "Daypulse — 3D World Chrono-Atlas & Special Events",
+  "short_name": "Daypulse",
+  "description": "Live world clock, interactive 3D Earth globe, country holidays, global observances, and full-screen time display.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050814",
+  "theme_color": "#06b6d4",
+  "icons": [
+    {
+      "src": "/og-card.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ChevronDown, Clock, Globe2, Moon, Sparkles, Sun } from 'lucide-react';
+import { ChevronDown, Clock, Globe2, Maximize2, Moon, Sparkles, Sun } from 'lucide-react';
 import { memo } from 'react';
 import { formatTimezoneLabel } from '../data/countries';
 import type { ThemeMode } from '../hooks/useTheme';
@@ -11,6 +11,7 @@ interface HeaderProps {
   selectedTimezone: string;
   onSelectTimezone: (tz: string) => void;
   onOpenCountryPicker: () => void;
+  onOpenFullscreen: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
 }
@@ -20,6 +21,7 @@ export const Header = memo(function Header({
   selectedTimezone,
   onSelectTimezone,
   onOpenCountryPicker,
+  onOpenFullscreen,
   theme,
   onToggleTheme,
 }: HeaderProps) {
@@ -110,6 +112,17 @@ export const Header = memo(function Header({
               <span>{formatTimezoneLabel(selectedTimezone)}</span>
             </div>
           )}
+
+          {/* Fullscreen Clock Button */}
+          <button
+            type="button"
+            onClick={onOpenFullscreen}
+            title="Full-Screen Live Clock (F)"
+            aria-label="Open full-screen live clock"
+            className="flex h-9 w-9 items-center justify-center rounded-2xl border border-slate-900/12 bg-white text-slate-700 shadow-sm transition hover:border-cyan-500/45 hover:text-cyan-600 active:scale-95 dark:border-white/15 dark:bg-slate-900/90 dark:text-cyan-300 dark:hover:text-cyan-200"
+          >
+            <Maximize2 className="h-4 w-4" />
+          </button>
 
           {/* Theme Toggle */}
           <button

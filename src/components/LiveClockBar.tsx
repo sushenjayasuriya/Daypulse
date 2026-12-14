@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
   Calendar,
+  Maximize2,
   Moon,
   Sparkles,
   Sun,
@@ -34,6 +35,7 @@ interface LiveClockBarProps {
   theme: ThemeMode;
   nextEvent: CalendarEvent | null;
   onJumpToEvent: (event: CalendarEvent) => void;
+  onOpenFullscreen: () => void;
 }
 
 const TIME_OF_DAY_META: Record<
@@ -68,6 +70,7 @@ export function LiveClockBar({
   theme,
   nextEvent,
   onJumpToEvent,
+  onOpenFullscreen,
 }: LiveClockBarProps) {
   const now = useLiveClock(timezone);
   const [use24Hour, setUse24Hour] = useState(false);
@@ -113,7 +116,7 @@ export function LiveClockBar({
             </span>
           </div>
 
-          <div className="flex items-center">
+          <div className="flex flex-wrap items-center gap-3">
             <RollingClock
               hours={use24Hour ? now.hours24 : now.hours12}
               minutes={now.minutes}
@@ -122,6 +125,16 @@ export function LiveClockBar({
               use24Hour={use24Hour}
               onToggle24Hour={() => setUse24Hour((v) => !v)}
             />
+            <button
+              type="button"
+              onClick={onOpenFullscreen}
+              data-testid="fullscreen-clock-trigger"
+              title="Launch Full-Screen Clock (Shortcut: F)"
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 text-xs font-semibold text-cyan-700 transition hover:bg-cyan-500/20 active:scale-95 dark:text-cyan-300"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>Full Screen</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">

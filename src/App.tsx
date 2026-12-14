@@ -1,15 +1,17 @@
-import { Info } from 'lucide-react';
+import { Info, SearchCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarControls, type CalendarViewMode } from './components/CalendarControls';
 import { CalendarGrid } from './components/CalendarGrid';
 import { CountryPicker } from './components/CountryPicker';
 import { DayDetailPanel } from './components/DayDetailPanel';
 import { EventsFeed } from './components/EventsFeed';
+import { FullscreenClock } from './components/FullscreenClock';
 import { AuroraBackground } from './components/fx/AuroraBackground';
 import { SpotlightCard } from './components/fx/SpotlightCard';
 import { Header } from './components/Header';
 import { LiveClockBar } from './components/LiveClockBar';
 import { PersonalEventModal } from './components/PersonalEventModal';
+import { SearchConsoleModal } from './components/SearchConsoleModal';
 import { WorldPulseBar } from './components/WorldPulseBar';
 import { YearMatrixView } from './components/YearMatrixView';
 import {
@@ -24,23 +26,29 @@ import { useTheme } from './hooks/useTheme';
 import { fetchAvailableCountries } from './services/holidayApi';
 import type { CalendarEvent, CountryMeta } from './types/calendar';
 import { pad2, parseIsoDate } from './utils/dateUtils';
+import { syncDocumentSeo } from './utils/seoUtils';
 
 const COUNTRY_STORAGE_KEY = 'daypulse-country-v1';
 const TZ_STORAGE_KEY = 'daypulse-timezone-v1';
 
+function readInitialCountryCode(): string {
+  try {
+    const param = new URLSearchParams(window.location.search).get('country');
+    if (param && /^[a-zA-Z]{2}$/.test(param)) {
+      return param.toUpperCase();
+    }
+    const saved = localStorage.getItem(COUNTRY_STORAGE_KEY);
+    if (saved) return saved.toUpperCase();
+  } catch {
+    // ignore
+  }
+  return detectInitialCountryCode();
+}
+
 export function App() {
   const { theme, toggleTheme } = useTheme();
   const [countries, setCountries] = useState<CountryMeta[]>(COUNTRIES);
-
-  const [selectedCode, setSelectedCode] = useState<string>(() => {
-    try {
-      const saved = localStorage.getItem(COUNTRY_STORAGE_KEY);
-      if (saved) return saved.toUpperCase();
-    } catch {
-      // ignore
-    }
-    return detectInitialCountryCode();
-  });
+  const [selectedCode, setSelectedCode] = useState<string>(readInitialCountryCode);
 
   const selectedCountry = useMemo(
     () =>
@@ -91,6 +99,8 @@ export function App() {
 
   const [isCountryPickerOpen, setIsCountryPickerOpen] = useState(false);
   const [isPersonalModalOpen, setIsPersonalModalOpen] = useState(false);
+  const [isFullscreenClockOpen, setIsFullscreenClockOpen] = useState(false);
+  const [isSearchConsoleOpen, setIsSearchConsoleOpen] = useState(false);
 
   const { personalEvents, addPersonalEvent, deletePersonalEvent } = usePersonalEvents();
 
@@ -108,6 +118,11 @@ export function App() {
     currentYear: dateContext.year,
     personalEvents,
   });
+
+  // Sync dynamic page title, meta description, canonical link & Schema.org Event JSON-LD
+  useEffect(() => {
+    syncDocumentSeo(selectedCountry, displayYear, events);
+  }, [selectedCountry, displayYear, events]);
 
   const monthEventSummary = useMemo(() => {
     const prefix = `${displayYear}-${pad2(displayMonth)}-`;
@@ -129,6 +144,14 @@ export function App() {
 
   const handleCloseCountryPicker = useCallback(() => {
     setIsCountryPickerOpen(false);
+  }, []);
+
+  const handleOpenFullscreen = useCallback(() => {
+    setIsFullscreenClockOpen(true);
+  }, []);
+
+  const handleCloseFullscreen = useCallback(() => {
+    setIsFullscreenClockOpen(false);
   }, []);
 
   const handlePrevMonth = useCallback(() => {
@@ -218,7 +241,7 @@ export function App() {
     setIsPersonalModalOpen(true);
   }, []);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K, ArrowLeft/Right, T)
+  // Global keyboard shortcuts (Cmd/Ctrl+K, ArrowLeft/Right, T, F)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -230,7 +253,15 @@ export function App() {
         return;
       }
 
-      if (isInput || isCountryPickerOpen || isPersonalModalOpen) return;
+      if (
+        isInput ||
+        isCountryPickerOpen ||
+        isPersonalModalOpen ||
+        isFullscreenClockOpen ||
+        isSearchConsoleOpen
+      ) {
+        return;
+      }
 
       if (e.key === 'ArrowLeft' && viewMode === 'month') {
         e.preventDefault();
@@ -241,6 +272,9 @@ export function App() {
       } else if (e.key.toLowerCase() === 't') {
         e.preventDefault();
         handleJumpToday();
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        setIsFullscreenClockOpen(true);
       }
     };
 
@@ -249,6 +283,8 @@ export function App() {
   }, [
     isCountryPickerOpen,
     isPersonalModalOpen,
+    isFullscreenClockOpen,
+    isSearchConsoleOpen,
     viewMode,
     handlePrevMonth,
     handleNextMonth,
@@ -269,6 +305,7 @@ export function App() {
         selectedTimezone={selectedTimezone}
         onSelectTimezone={setSelectedTimezone}
         onOpenCountryPicker={handleOpenCountryPicker}
+        onOpenFullscreen={handleOpenFullscreen}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
@@ -281,6 +318,7 @@ export function App() {
           theme={theme}
           nextEvent={nextUpcomingEvent}
           onJumpToEvent={handleJumpToEvent}
+          onOpenFullscreen={handleOpenFullscreen}
         />
 
         {/* World Pulse Quick-Dock */}
@@ -365,24 +403,33 @@ export function App() {
           </div>
         </div>
 
-        {/* Footer metadata */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] text-slate-500 dark:text-slate-400">
+        {/* Footer metadata & Google Search Console Tools trigger */}
+        <footer className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[11px] text-slate-500 dark:text-slate-400">
           <span>
             Daypulse · Week starts on{' '}
             {selectedCountry.weekStart === 0 ? 'Sunday' : 'Monday'} for{' '}
-            {selectedCountry.name}
-          </span>
-          <span>
-            Holiday feed:{' '}
+            {selectedCountry.name} · Feed:{' '}
             {status === 'live'
               ? 'Nager.Date Live'
               : status === 'cache'
               ? 'Cached'
               : status === 'curated'
               ? 'Curated Country Calendar'
-              : 'Offline Cache'}{' '}
-            · Shortcuts: ←/→ month, T today, ⌘K country
+              : 'Offline Cache'}
           </span>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Shortcuts: ←/→ month · T today · F fullscreen · ⌘K country</span>
+            <button
+              type="button"
+              onClick={() => setIsSearchConsoleOpen(true)}
+              data-testid="search-console-trigger"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-cyan-500/45 hover:text-cyan-600 dark:border-white/15 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-300"
+            >
+              <SearchCheck className="h-3.5 w-3.5 text-cyan-500" />
+              <span>Google Crawl &amp; Search Console</span>
+            </button>
+          </div>
         </footer>
       </main>
 
@@ -411,6 +458,24 @@ export function App() {
           setDisplayMonth(month);
           setSelectedDate(date);
         }}
+      />
+
+      <FullscreenClock
+        isOpen={isFullscreenClockOpen}
+        onClose={handleCloseFullscreen}
+        country={selectedCountry}
+        timezone={selectedTimezone}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        nextEvent={nextUpcomingEvent}
+      />
+
+      <SearchConsoleModal
+        isOpen={isSearchConsoleOpen}
+        onClose={() => setIsSearchConsoleOpen(false)}
+        country={selectedCountry}
+        year={displayYear}
+        events={events}
       />
     </div>
   );

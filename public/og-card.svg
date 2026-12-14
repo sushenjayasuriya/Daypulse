@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <radialGradient id="bgGlow1" cx="25%" cy="25%" r="55%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="bgGlow2" cx="80%" cy="75%" r="50%">
+      <stop offset="0%" stop-color="#d946ef" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="50%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#e879f9" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#050814" />
+  <rect width="1200" height="630" fill="url(#bgGlow1)" />
+  <rect width="1200" height="630" fill="url(#bgGlow2)" />
+  <circle cx="920" cy="315" r="175" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="2" />
+  <ellipse cx="920" cy="315" rx="230" ry="68" fill="none" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="2" transform="rotate(-16 920 315)" />
+  <ellipse cx="920" cy="315" rx="210" ry="62" fill="none" stroke="#e879f9" stroke-opacity="0.35" stroke-dasharray="8 8" stroke-width="2" transform="rotate(20 920 315)" />
+  <circle cx="965" cy="280" r="8" fill="#22d3ee" />
+  <text x="96" y="250" font-family="system-ui, -apple-system, sans-serif" font-size="82" font-weight="800" fill="url(#titleGrad)">Daypulse</text>
+  <text x="96" y="320" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="600" fill="#f8fafc">3D World Chrono-Atlas &amp; Live Calendar</text>
+  <text x="96" y="382" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#94a3b8">Live Rolling Clock · Public Holidays · Full-Screen Time Display</text>
+</svg>
