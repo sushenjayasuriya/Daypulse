@@ -1,18 +1,24 @@
 import { ExternalLink, Info } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { CalendarControls, type CalendarViewMode } from './components/CalendarControls';
 import { CalendarGrid } from './components/CalendarGrid';
 import { CountryPicker } from './components/CountryPicker';
 import { DayDetailPanel } from './components/DayDetailPanel';
 import { EventsFeed } from './components/EventsFeed';
-import { FullscreenClock } from './components/FullscreenClock';
 import { AuroraBackground } from './components/fx/AuroraBackground';
+import type { GlobeHubMarker } from './components/fx/OrbitalGlobe3D';
 import { SpotlightCard } from './components/fx/SpotlightCard';
 import { Header } from './components/Header';
 import { LiveClockBar } from './components/LiveClockBar';
 import { PersonalEventModal } from './components/PersonalEventModal';
 import { WorldPulseBar } from './components/WorldPulseBar';
-import { YearMatrixView } from './components/YearMatrixView';
 import {
   COUNTRIES,
   detectInitialCountryCode,
@@ -21,11 +27,29 @@ import {
 import { useCountryEvents } from './hooks/useCountryEvents';
 import { useCountryDateContext } from './hooks/useLiveClock';
 import { usePersonalEvents } from './hooks/usePersonalEvents';
+import { usePinnedCountries } from './hooks/usePinnedCountries';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import { useTheme } from './hooks/useTheme';
 import { fetchAvailableCountries } from './services/holidayApi';
 import type { CalendarEvent, CountryMeta } from './types/calendar';
 import { pad2, parseIsoDate } from './utils/dateUtils';
 import { syncDocumentSeo } from './utils/seoUtils';
+
+const FullscreenClock = lazy(() =>
+  import('./components/FullscreenClock').then((m) => ({
+    default: m.FullscreenClock,
+  }))
+);
+const MeetingPlannerModal = lazy(() =>
+  import('./components/MeetingPlannerModal').then((m) => ({
+    default: m.MeetingPlannerModal,
+  }))
+);
+const YearMatrixView = lazy(() =>
+  import('./components/YearMatrixView').then((m) => ({
+    default: m.YearMatrixView,
+  }))
+);
 
 const COUNTRY_STORAGE_KEY = 'daypulse-country-v1';
 const TZ_STORAGE_KEY = 'daypulse-timezone-v1';
@@ -48,6 +72,8 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const [countries, setCountries] = useState<CountryMeta[]>(COUNTRIES);
   const [selectedCode, setSelectedCode] = useState<string>(readInitialCountryCode);
+  const { pinnedCodes, togglePin } = usePinnedCountries();
+  const { canInstall, promptInstall } = usePwaInstall();
 
   const selectedCountry = useMemo(
     () =>
@@ -99,6 +125,7 @@ export function App() {
   const [isCountryPickerOpen, setIsCountryPickerOpen] = useState(false);
   const [isPersonalModalOpen, setIsPersonalModalOpen] = useState(false);
   const [isFullscreenClockOpen, setIsFullscreenClockOpen] = useState(false);
+  const [isMeetingPlannerOpen, setIsMeetingPlannerOpen] = useState(false);
 
   const { personalEvents, addPersonalEvent, deletePersonalEvent } = usePersonalEvents();
 
@@ -117,10 +144,18 @@ export function App() {
     personalEvents,
   });
 
-  // Sync dynamic page title, meta description, canonical link & Schema.org Event JSON-LD
   useEffect(() => {
     syncDocumentSeo(selectedCountry, displayYear, events);
   }, [selectedCountry, displayYear, events]);
+
+  const pinnedHubs = useMemo<GlobeHubMarker[]>(
+    () =>
+      pinnedCodes
+        .map((code) => countries.find((c) => c.code === code))
+        .filter((c): c is CountryMeta => Boolean(c))
+        .map((c) => ({ code: c.code, name: c.name, coords: c.coords })),
+    [pinnedCodes, countries]
+  );
 
   const monthEventSummary = useMemo(() => {
     const prefix = `${displayYear}-${pad2(displayMonth)}-`;
@@ -150,6 +185,14 @@ export function App() {
 
   const handleCloseFullscreen = useCallback(() => {
     setIsFullscreenClockOpen(false);
+  }, []);
+
+  const handleOpenMeetingPlanner = useCallback(() => {
+    setIsMeetingPlannerOpen(true);
+  }, []);
+
+  const handleCloseMeetingPlanner = useCallback(() => {
+    setIsMeetingPlannerOpen(false);
   }, []);
 
   const handlePrevMonth = useCallback(() => {
@@ -239,7 +282,7 @@ export function App() {
     setIsPersonalModalOpen(true);
   }, []);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K, ArrowLeft/Right, T, F)
+  // Global keyboard shortcuts (Cmd/Ctrl+K, ArrowLeft/Right, T, F, M)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -255,7 +298,8 @@ export function App() {
         isInput ||
         isCountryPickerOpen ||
         isPersonalModalOpen ||
-        isFullscreenClockOpen
+        isFullscreenClockOpen ||
+        isMeetingPlannerOpen
       ) {
         return;
       }
@@ -272,6 +316,9 @@ export function App() {
       } else if (e.key.toLowerCase() === 'f') {
         e.preventDefault();
         setIsFullscreenClockOpen(true);
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        setIsMeetingPlannerOpen(true);
       }
     };
 
@@ -281,6 +328,7 @@ export function App() {
     isCountryPickerOpen,
     isPersonalModalOpen,
     isFullscreenClockOpen,
+    isMeetingPlannerOpen,
     viewMode,
     handlePrevMonth,
     handleNextMonth,
@@ -302,26 +350,32 @@ export function App() {
         onSelectTimezone={setSelectedTimezone}
         onOpenCountryPicker={handleOpenCountryPicker}
         onOpenFullscreen={handleOpenFullscreen}
+        canInstallPwa={canInstall}
+        onInstallPwa={promptInstall}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 pt-6 sm:px-6 lg:px-8">
-        {/* Hero 3D Globe, Live Clock & Countdown HUD */}
+        {/* Hero 3D Globe, Live Clock, Weather/Moon & Countdown HUD */}
         <LiveClockBar
           country={selectedCountry}
           timezone={selectedTimezone}
           theme={theme}
           nextEvent={nextUpcomingEvent}
+          pinnedHubs={pinnedHubs}
           onJumpToEvent={handleJumpToEvent}
           onOpenFullscreen={handleOpenFullscreen}
         />
 
-        {/* World Pulse Quick-Dock */}
+        {/* World Pulse Quick-Dock & Overlap Radar */}
         <WorldPulseBar
           countries={countries}
           selectedCountry={selectedCountry}
+          pinnedCodes={pinnedCodes}
+          onTogglePin={togglePin}
           onSelectCountry={handleSelectCountry}
+          onOpenMeetingPlanner={handleOpenMeetingPlanner}
         />
 
         {/* Non-blocking status / offline pill */}
@@ -366,13 +420,19 @@ export function App() {
                   onSelectDate={handleSelectDate}
                 />
               ) : (
-                <YearMatrixView
-                  year={displayYear}
-                  weekStart={selectedCountry.weekStart}
-                  todayIso={dateContext.isoDate}
-                  eventsByDate={eventsByDate}
-                  onSelectMonthDay={handleSelectFromMatrix}
-                />
+                <Suspense
+                  fallback={
+                    <div className="mt-4 h-72 animate-pulse rounded-2xl bg-slate-900/5 dark:bg-white/5" />
+                  }
+                >
+                  <YearMatrixView
+                    year={displayYear}
+                    weekStart={selectedCountry.weekStart}
+                    todayIso={dateContext.isoDate}
+                    eventsByDate={eventsByDate}
+                    onSelectMonthDay={handleSelectFromMatrix}
+                  />
+                </Suspense>
               )}
             </SpotlightCard>
           </div>
@@ -382,7 +442,7 @@ export function App() {
             <DayDetailPanel
               selectedDate={selectedDate}
               todayIso={dateContext.isoDate}
-              countryName={selectedCountry.name}
+              country={selectedCountry}
               events={selectedDayEvents}
               onAddReminder={handleAddReminderForDate}
               onDeletePersonalEvent={deletePersonalEvent}
@@ -393,6 +453,7 @@ export function App() {
               todayIso={dateContext.isoDate}
               selectedDate={selectedDate}
               displayYear={displayYear}
+              countryName={selectedCountry.name}
               isLoading={isLoading}
               onSelectEvent={handleJumpToEvent}
             />
@@ -416,7 +477,7 @@ export function App() {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="hidden md:inline">
-              Shortcuts: ←/→ month · T today · F fullscreen · ⌘K country
+              Shortcuts: ←/→ month · T today · F fullscreen · M overlap · ⌘K country
             </span>
             <span className="inline-flex items-center gap-1">
               <span>Built by</span>
@@ -461,15 +522,31 @@ export function App() {
         }}
       />
 
-      <FullscreenClock
-        isOpen={isFullscreenClockOpen}
-        onClose={handleCloseFullscreen}
-        country={selectedCountry}
-        timezone={selectedTimezone}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        nextEvent={nextUpcomingEvent}
-      />
+      {isFullscreenClockOpen && (
+        <Suspense fallback={null}>
+          <FullscreenClock
+            isOpen={isFullscreenClockOpen}
+            onClose={handleCloseFullscreen}
+            country={selectedCountry}
+            timezone={selectedTimezone}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            nextEvent={nextUpcomingEvent}
+          />
+        </Suspense>
+      )}
+
+      {isMeetingPlannerOpen && (
+        <Suspense fallback={null}>
+          <MeetingPlannerModal
+            isOpen={isMeetingPlannerOpen}
+            onClose={handleCloseMeetingPlanner}
+            countries={countries}
+            pinnedCodes={pinnedCodes}
+            activeCountry={selectedCountry}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

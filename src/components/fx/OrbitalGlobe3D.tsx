@@ -5,12 +5,19 @@ import { formatCoords } from '../../data/countries';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { TimeOfDay } from '../../types/calendar';
 
+export interface GlobeHubMarker {
+  code: string;
+  name: string;
+  coords: [number, number];
+}
+
 interface OrbitalGlobe3DProps {
   coords: [number, number];
   countryName: string;
   countryCode: string;
   theme: ThemeMode;
   timeOfDay: TimeOfDay;
+  pinnedHubs?: GlobeHubMarker[];
 }
 
 function normalizeAngleDelta(delta: number): number {
@@ -23,7 +30,7 @@ function normalizeAngleDelta(delta: number): number {
 function coordsToAngles(coords: [number, number]): { phi: number; theta: number } {
   const [lat, lng] = coords;
   const phi = ((270 - lng) * Math.PI) / 180;
-  const theta = Math.max(-0.65, Math.min(0.65, (lat * Math.PI) / 180 * 0.55));
+  const theta = Math.max(-0.65, Math.min(0.65, ((lat * Math.PI) / 180) * 0.55));
   return { phi, theta };
 }
 
@@ -33,6 +40,7 @@ export function OrbitalGlobe3D({
   countryCode,
   theme,
   timeOfDay,
+  pinnedHubs = [],
 }: OrbitalGlobe3DProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -50,15 +58,22 @@ export function OrbitalGlobe3D({
   const dragOffsetThetaRef = useRef(0);
   const isVisibleRef = useRef(true);
   const coordsRef = useRef<[number, number]>(coords);
+  const activeCodeRef = useRef<string>(countryCode);
+  const pinnedHubsRef = useRef<GlobeHubMarker[]>(pinnedHubs);
 
   useEffect(() => {
     coordsRef.current = coords;
+    activeCodeRef.current = countryCode;
     const next = coordsToAngles(coords);
     targetPhiRef.current = next.phi;
     targetThetaRef.current = next.theta;
     dragOffsetPhiRef.current = 0;
     dragOffsetThetaRef.current = 0;
-  }, [coords]);
+  }, [coords, countryCode]);
+
+  useEffect(() => {
+    pinnedHubsRef.current = pinnedHubs;
+  }, [pinnedHubs]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -86,6 +101,7 @@ export function OrbitalGlobe3D({
         : [0.16, 0.65, 0.95]
       : [0.42, 0.72, 0.98];
 
+    let frameTick = 0;
     let globe: ReturnType<typeof createGlobe> | undefined;
     try {
       globe = createGlobe(canvas, {
@@ -101,12 +117,12 @@ export function OrbitalGlobe3D({
         baseColor: isDark ? [0.09, 0.14, 0.28] : [0.85, 0.9, 0.98],
         markerColor: isDark ? [0.13, 0.92, 0.85] : [0.02, 0.55, 0.82],
         glowColor,
-        markers: [{ location: coordsRef.current, size: 0.09 }],
+        markers: [{ location: coordsRef.current, size: 0.1 }],
         onRender: (state) => {
           if (!isVisibleRef.current) return;
+          frameTick += 0.06;
 
           if (!isDraggingRef.current && !prefersReduced) {
-            // Gently decay manual drag offset and interpolate toward selected country
             dragOffsetPhiRef.current *= 0.96;
             dragOffsetThetaRef.current *= 0.94;
           }
@@ -126,7 +142,19 @@ export function OrbitalGlobe3D({
 
           state.phi = currentPhiRef.current;
           state.theta = currentThetaRef.current;
-          state.markers = [{ location: coordsRef.current, size: 0.09 }];
+
+          const activeSize = prefersReduced
+            ? 0.1
+            : 0.092 + Math.sin(frameTick) * 0.02;
+
+          const secondaryMarkers = pinnedHubsRef.current
+            .filter((h) => h.code !== activeCodeRef.current)
+            .map((h) => ({ location: h.coords, size: 0.052 }));
+
+          state.markers = [
+            ...secondaryMarkers,
+            { location: coordsRef.current, size: activeSize },
+          ];
         },
       });
     } catch {
@@ -161,6 +189,8 @@ export function OrbitalGlobe3D({
     lastPointerRef.current = null;
   };
 
+  const beaconCount = new Set([countryCode, ...pinnedHubs.map((h) => h.code)]).size;
+
   return (
     <div
       ref={containerRef}
@@ -194,7 +224,7 @@ export function OrbitalGlobe3D({
           style={{ transform: 'rotateX(68deg) rotateZ(24deg)' }}
         >
           <div className="orbit-spin-reverse relative h-[212px] w-[212px] rounded-full border border-dashed border-fuchsia-400/25">
-            <span className="absolute right-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]" />
+            <span className="absolute top-1/2 right-0 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]" />
           </div>
         </div>
 
@@ -222,10 +252,20 @@ export function OrbitalGlobe3D({
         )}
       </div>
 
-      {/* GPS Telemetry Pill */}
-      <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
-        <LocateFixed className="h-3 w-3 text-cyan-500" />
-        <span>{formatCoords(coords)}</span>
+      {/* GPS & Multi-Beacon Telemetry Pill */}
+      <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
+          <LocateFixed className="h-3 w-3 text-cyan-500" />
+          <span>{formatCoords(coords)}</span>
+        </div>
+        {beaconCount > 1 && (
+          <span
+            title={`${beaconCount} active hub beacons on 3D globe`}
+            className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+          >
+            {beaconCount} beacons
+          </span>
+        )}
       </div>
     </div>
   );

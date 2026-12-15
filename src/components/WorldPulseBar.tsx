@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
-import { Moon, Pin, Radio, Sun, Sunrise, Sunset } from 'lucide-react';
+import { Moon, Pin, Radar, Radio, Sun, Sunrise, Sunset } from 'lucide-react';
 import { memo, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_WORLD_PULSE_CODES } from '../data/countries';
 import type { CountryMeta, TimeOfDay } from '../types/calendar';
 import { getCountryNow, pad2 } from '../utils/dateUtils';
 import { CountryFlag } from './CountryFlag';
@@ -9,10 +8,11 @@ import { CountryFlag } from './CountryFlag';
 interface WorldPulseBarProps {
   countries: CountryMeta[];
   selectedCountry: CountryMeta;
+  pinnedCodes: string[];
+  onTogglePin: (code: string) => void;
   onSelectCountry: (country: CountryMeta) => void;
+  onOpenMeetingPlanner: () => void;
 }
-
-const PINNED_STORAGE_KEY = 'daypulse-pinned-v1';
 
 const TOD_ICONS: Record<TimeOfDay, typeof Sun> = {
   dawn: Sunrise,
@@ -24,35 +24,17 @@ const TOD_ICONS: Record<TimeOfDay, typeof Sun> = {
 export const WorldPulseBar = memo(function WorldPulseBar({
   countries,
   selectedCountry,
+  pinnedCodes,
+  onTogglePin,
   onSelectCountry,
+  onOpenMeetingPlanner,
 }: WorldPulseBarProps) {
-  const [pinnedCodes, setPinnedCodes] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(PINNED_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return DEFAULT_WORLD_PULSE_CODES;
-  });
-
   // Lightweight 15s tick for compact HH:MM hub times (never triggers full app re-renders)
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setTick((t) => t + 1), 15000);
     return () => window.clearInterval(id);
   }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedCodes));
-    } catch {
-      // ignore
-    }
-  }, [pinnedCodes]);
 
   const hubs = useMemo(() => {
     void tick;
@@ -72,17 +54,6 @@ export const WorldPulseBar = memo(function WorldPulseBar({
   }, [countries, pinnedCodes, tick]);
 
   const isSelectedPinned = pinnedCodes.includes(selectedCountry.code);
-
-  const togglePinSelected = () => {
-    setPinnedCodes((prev) => {
-      if (prev.includes(selectedCountry.code)) {
-        return prev.length > 1
-          ? prev.filter((c) => c !== selectedCountry.code)
-          : prev;
-      }
-      return [selectedCountry.code, ...prev].slice(0, 8);
-    });
-  };
 
   return (
     <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2.5 shadow-sm">
@@ -126,23 +97,36 @@ export const WorldPulseBar = memo(function WorldPulseBar({
         })}
       </div>
 
-      <button
-        type="button"
-        onClick={togglePinSelected}
-        title={
-          isSelectedPinned
-            ? `Unpin ${selectedCountry.name} from World Pulse`
-            : `Pin ${selectedCountry.name} to World Pulse`
-        }
-        className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
-          isSelectedPinned
-            ? 'border-cyan-500/35 bg-cyan-500/10 text-cyan-700 hover:bg-cyan-500/20 dark:text-cyan-300'
-            : 'border-slate-900/12 bg-white/70 text-slate-600 hover:border-cyan-500/40 dark:border-white/15 dark:bg-white/5 dark:text-slate-300'
-        }`}
-      >
-        <Pin className="h-3 w-3" />
-        <span>{isSelectedPinned ? 'Pinned' : `Pin ${selectedCountry.code}`}</span>
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenMeetingPlanner}
+          data-testid="overlap-radar-trigger"
+          title="Global Meeting & Timezone Overlap Radar (Shortcut: M)"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/12 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-500/20 dark:text-indigo-200"
+        >
+          <Radar className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-300" />
+          <span>Overlap Radar</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onTogglePin(selectedCountry.code)}
+          title={
+            isSelectedPinned
+              ? `Unpin ${selectedCountry.name} from World Pulse`
+              : `Pin ${selectedCountry.name} to World Pulse`
+          }
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+            isSelectedPinned
+              ? 'border-cyan-500/35 bg-cyan-500/10 text-cyan-700 hover:bg-cyan-500/20 dark:text-cyan-300'
+              : 'border-slate-900/12 bg-white/70 text-slate-600 hover:border-cyan-500/40 dark:border-white/15 dark:bg-white/5 dark:text-slate-300'
+          }`}
+        >
+          <Pin className="h-3 w-3" />
+          <span>{isSelectedPinned ? 'Pinned' : `Pin ${selectedCountry.code}`}</span>
+        </button>
+      </div>
     </div>
   );
 });

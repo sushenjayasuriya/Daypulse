@@ -1,8 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarPlus, Download, Globe2, MapPin, Sparkles, Trash2 } from 'lucide-react';
+import {
+  CalendarPlus,
+  Download,
+  Globe2,
+  ImageDown,
+  MapPin,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { memo } from 'react';
+import { downloadCountdownCardPng } from '../services/countdownCardExport';
 import { downloadEventIcs } from '../services/icsExport';
-import type { CalendarEvent } from '../types/calendar';
+import type { CalendarEvent, CountryMeta } from '../types/calendar';
 import {
   diffCalendarDays,
   formatIsoDateLong,
@@ -15,7 +24,7 @@ import { SpotlightCard } from './fx/SpotlightCard';
 interface DayDetailPanelProps {
   selectedDate: string;
   todayIso: string;
-  countryName: string;
+  country: CountryMeta;
   events: CalendarEvent[];
   onAddReminder: (date: string) => void;
   onDeletePersonalEvent: (id: string) => void;
@@ -24,7 +33,7 @@ interface DayDetailPanelProps {
 export const DayDetailPanel = memo(function DayDetailPanel({
   selectedDate,
   todayIso,
-  countryName,
+  country,
   events,
   onAddReminder,
   onDeletePersonalEvent,
@@ -141,11 +150,22 @@ export const DayDetailPanel = memo(function DayDetailPanel({
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => downloadEventIcs(ev, countryName)}
+                      onClick={() => downloadEventIcs(ev, country.name)}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-cyan-500/40 hover:text-cyan-600 active:scale-95 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:text-cyan-300"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>.ics</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => downloadCountdownCardPng(ev, country, todayIso)}
+                      data-testid="detail-share-card-btn"
+                      title="Download shareable PNG countdown card"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-cyan-500/40 hover:text-cyan-600 active:scale-95 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:text-cyan-300"
+                    >
+                      <ImageDown className="h-3.5 w-3.5" />
+                      <span>Card</span>
                     </button>
 
                     <CelebrateButton category={ev.category} label="Celebrate" compact />

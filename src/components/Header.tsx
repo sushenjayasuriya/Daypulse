@@ -1,5 +1,14 @@
 import { motion } from 'framer-motion';
-import { ChevronDown, Clock, Globe2, Maximize2, Moon, Sparkles, Sun } from 'lucide-react';
+import {
+  ChevronDown,
+  Clock,
+  Download,
+  Globe2,
+  Maximize2,
+  Moon,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
 import { memo } from 'react';
 import { formatTimezoneLabel } from '../data/countries';
 import type { ThemeMode } from '../hooks/useTheme';
@@ -12,6 +21,8 @@ interface HeaderProps {
   onSelectTimezone: (tz: string) => void;
   onOpenCountryPicker: () => void;
   onOpenFullscreen: () => void;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
 }
@@ -22,6 +33,8 @@ export const Header = memo(function Header({
   onSelectTimezone,
   onOpenCountryPicker,
   onOpenFullscreen,
+  canInstallPwa = false,
+  onInstallPwa,
   theme,
   onToggleTheme,
 }: HeaderProps) {
@@ -111,6 +124,19 @@ export const Header = memo(function Header({
               <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
               <span>{formatTimezoneLabel(selectedTimezone)}</span>
             </div>
+          )}
+
+          {/* Install PWA Button (shown when browser supports install prompt) */}
+          {canInstallPwa && onInstallPwa && (
+            <button
+              type="button"
+              onClick={onInstallPwa}
+              title="Install Daypulse App"
+              className="inline-flex h-9 items-center gap-1.5 rounded-2xl border border-emerald-500/35 bg-emerald-500/12 px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 active:scale-95 dark:text-emerald-300"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Install</span>
+            </button>
           )}
 
           {/* Fullscreen Clock Button */}

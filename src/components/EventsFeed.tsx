@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { CalendarSearch, Search } from 'lucide-react';
+import { CalendarSearch, Download, Search } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
+import { downloadYearCalendarIcs } from '../services/icsExport';
 import type { CalendarEvent, EventCategory } from '../types/calendar';
 import { diffCalendarDays, formatIsoDateShort, formatRelativeDays } from '../utils/dateUtils';
 import { CATEGORY_META } from '../utils/eventUtils';
@@ -11,6 +12,7 @@ interface EventsFeedProps {
   todayIso: string;
   selectedDate: string;
   displayYear: number;
+  countryName: string;
   isLoading: boolean;
   onSelectEvent: (event: CalendarEvent) => void;
 }
@@ -29,6 +31,7 @@ export const EventsFeed = memo(function EventsFeed({
   todayIso,
   selectedDate,
   displayYear,
+  countryName,
   isLoading,
   onSelectEvent,
 }: EventsFeedProps) {
@@ -62,17 +65,31 @@ export const EventsFeed = memo(function EventsFeed({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOnlyUpcoming((v) => !v)}
-          className={`rounded-xl border px-2.5 py-1 text-xs font-semibold transition ${
-            onlyUpcoming
-              ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
-              : 'border-slate-900/12 bg-slate-900/[0.03] text-slate-600 hover:border-cyan-500/35 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
-          }`}
-        >
-          {onlyUpcoming ? 'Upcoming Only' : 'Full Year'}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() => downloadYearCalendarIcs(filtered, countryName, displayYear)}
+            data-testid="export-year-ics"
+            title={`Download ${displayYear} events as .ics calendar`}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-900/12 bg-slate-900/[0.03] px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-cyan-500/40 hover:text-cyan-600 disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-300"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>.ics</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setOnlyUpcoming((v) => !v)}
+            className={`rounded-xl border px-2.5 py-1 text-xs font-semibold transition ${
+              onlyUpcoming
+                ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+                : 'border-slate-900/12 bg-slate-900/[0.03] text-slate-600 hover:border-cyan-500/35 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+            }`}
+          >
+            {onlyUpcoming ? 'Upcoming Only' : 'Full Year'}
+          </button>
+        </div>
       </div>
 
       {/* Search */}
