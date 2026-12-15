@@ -1,0 +1,33 @@
+# Daypulse
+
+> Daypulse is an interactive 3D world chrono-atlas, live country clock, public holiday calendar, and special events explorer built by Sushen Jayasuriya.
+
+## Live Application
+- Production URL: https://daypulse-eight.vercel.app/
+- Sitemap: https://daypulse-eight.vercel.app/sitemap.xml
+- Author: Sushen Jayasuriya (https://sushenjayasuriya.org.lk/)
+- Source Repository: https://github.com/sushenjayasuriya/Daypulse
+
+## Core Features
+- **Live Country Clock & Time-of-Day Atmosphere**: Real-time rolling odometer clock (`12H` / `24H`) synced via IANA timezones (`Intl.DateTimeFormat`), with multi-timezone switching and dynamic Dawn, Daylight, Golden Hour, and Night visuals.
+- **Interactive 3D WebGL Earth Globe**: Smoothly flies to the selected country's coordinates with drag-to-orbit controls and pulsing location beacon.
+- **Full-Screen Live Time Display**: Dedicated cinema/desk clock mode (shortcut `F`) with optional seconds, 12H/24H, 3D globe, and theme toggles.
+- **Country Calendar & Year Matrix**: Monthly grid respecting country-specific week starts (`Sunday` vs `Monday`) plus a 12-month Year Matrix view.
+- **Public Holidays, Observances & Countdown**: Live `DD:HH:MM:SS` countdown to the next special event, `.ics` calendar export, category/keyword filtering, and local personal reminders.
+- **World Pulse Quick-Dock**: Pinned global time hubs for instant switching across countries.
+
+## Country Deep-Links
+- India (`IN`): https://daypulse-eight.vercel.app/?country=IN
+- United States (`US`): https://daypulse-eight.vercel.app/?country=US
+- United Kingdom (`GB`): https://daypulse-eight.vercel.app/?country=GB
+- Japan (`JP`): https://daypulse-eight.vercel.app/?country=JP
+- Germany (`DE`): https://daypulse-eight.vercel.app/?country=DE
+- Australia (`AU`): https://daypulse-eight.vercel.app/?country=AU
+- Canada (`CA`): https://daypulse-eight.vercel.app/?country=CA
+- Singapore (`SG`): https://daypulse-eight.vercel.app/?country=SG
+- Sri Lanka (`LK`): https://daypulse-eight.vercel.app/?country=LK
+
+## Data Sources
+- Nager.Date Public Holidays API (`v3`) for live national holidays and observances across 100+ countries.
+- Curated country holiday datasets (including India festivals and regional observances) plus global awareness days and 2024–2030 solstices/equinoxes.
+- Native browser `Intl.DateTimeFormat` API for accurate local dates, ISO week numbers, and UTC offsets.
