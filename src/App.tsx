@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react';
+import { ExternalLink, Info } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarControls, type CalendarViewMode } from './components/CalendarControls';
 import { CalendarGrid } from './components/CalendarGrid';
@@ -399,8 +399,8 @@ export function App() {
           </div>
         </div>
 
-        {/* Footer metadata */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[11px] text-slate-500 dark:text-slate-400">
+        {/* Footer metadata & Author credit */}
+        <footer className="flex flex-col gap-2 border-t border-slate-900/10 pt-4 text-[11px] text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-white/10 dark:text-slate-400">
           <span>
             Daypulse · Week starts on{' '}
             {selectedCountry.weekStart === 0 ? 'Sunday' : 'Monday'} for{' '}
@@ -414,7 +414,23 @@ export function App() {
               : 'Offline Cache'}
           </span>
 
-          <span>Shortcuts: ←/→ month · T today · F fullscreen · ⌘K country</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className="hidden md:inline">
+              Shortcuts: ←/→ month · T today · F fullscreen · ⌘K country
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span>Built by</span>
+              <a
+                href="https://sushenjayasuriya.org.lk"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-cyan-700 transition hover:text-cyan-500 hover:underline dark:text-cyan-300 dark:hover:text-cyan-200"
+              >
+                <span>Sushen Jayasuriya</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </span>
+          </div>
         </footer>
       </main>
 
