@@ -1,4 +1,4 @@
-import { Info, SearchCheck } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarControls, type CalendarViewMode } from './components/CalendarControls';
 import { CalendarGrid } from './components/CalendarGrid';
@@ -11,7 +11,6 @@ import { SpotlightCard } from './components/fx/SpotlightCard';
 import { Header } from './components/Header';
 import { LiveClockBar } from './components/LiveClockBar';
 import { PersonalEventModal } from './components/PersonalEventModal';
-import { SearchConsoleModal } from './components/SearchConsoleModal';
 import { WorldPulseBar } from './components/WorldPulseBar';
 import { YearMatrixView } from './components/YearMatrixView';
 import {
@@ -100,7 +99,6 @@ export function App() {
   const [isCountryPickerOpen, setIsCountryPickerOpen] = useState(false);
   const [isPersonalModalOpen, setIsPersonalModalOpen] = useState(false);
   const [isFullscreenClockOpen, setIsFullscreenClockOpen] = useState(false);
-  const [isSearchConsoleOpen, setIsSearchConsoleOpen] = useState(false);
 
   const { personalEvents, addPersonalEvent, deletePersonalEvent } = usePersonalEvents();
 
@@ -257,8 +255,7 @@ export function App() {
         isInput ||
         isCountryPickerOpen ||
         isPersonalModalOpen ||
-        isFullscreenClockOpen ||
-        isSearchConsoleOpen
+        isFullscreenClockOpen
       ) {
         return;
       }
@@ -284,7 +281,6 @@ export function App() {
     isCountryPickerOpen,
     isPersonalModalOpen,
     isFullscreenClockOpen,
-    isSearchConsoleOpen,
     viewMode,
     handlePrevMonth,
     handleNextMonth,
@@ -403,7 +399,7 @@ export function App() {
           </div>
         </div>
 
-        {/* Footer metadata & Google Search Console Tools trigger */}
+        {/* Footer metadata */}
         <footer className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[11px] text-slate-500 dark:text-slate-400">
           <span>
             Daypulse · Week starts on{' '}
@@ -418,18 +414,7 @@ export function App() {
               : 'Offline Cache'}
           </span>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span>Shortcuts: ←/→ month · T today · F fullscreen · ⌘K country</span>
-            <button
-              type="button"
-              onClick={() => setIsSearchConsoleOpen(true)}
-              data-testid="search-console-trigger"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-cyan-500/45 hover:text-cyan-600 dark:border-white/15 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-300"
-            >
-              <SearchCheck className="h-3.5 w-3.5 text-cyan-500" />
-              <span>Google Crawl &amp; Search Console</span>
-            </button>
-          </div>
+          <span>Shortcuts: ←/→ month · T today · F fullscreen · ⌘K country</span>
         </footer>
       </main>
 
@@ -468,14 +453,6 @@ export function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         nextEvent={nextUpcomingEvent}
-      />
-
-      <SearchConsoleModal
-        isOpen={isSearchConsoleOpen}
-        onClose={() => setIsSearchConsoleOpen(false)}
-        country={selectedCountry}
-        year={displayYear}
-        events={events}
       />
     </div>
   );
